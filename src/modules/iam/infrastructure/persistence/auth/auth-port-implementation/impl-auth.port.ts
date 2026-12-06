@@ -24,6 +24,10 @@ import { StringValue } from 'ms';
 import { Resend } from 'resend';
 import * as fsPromises from 'node:fs/promises';
 import * as path from 'node:path';
+import {
+  compileHtmlTemplate,
+  getEmailTemplateContext,
+} from '@/shared/infrastructure/theme/theme-tokens.loader';
 
 @Injectable()
 export class ImplAuthPort
@@ -77,7 +81,6 @@ export class ImplAuthPort
       const rawHtml = await this.getTemplate(templatePath);
       // Reemplazar las variables del template
       const htmlTemplate = this.compileTemplate(rawHtml, {
-        APP_URL: this.configService.get<string>('APP_URL') || '',
         RESET_PASSWORD_URL: verificationUrl,
         USER_NAME: user_name.value(),
       });
@@ -110,7 +113,6 @@ export class ImplAuthPort
 
       // Reemplazar las variables del template
       const htmlTemplate = this.compileTemplate(rawHtml, {
-        APP_URL: this.configService.get<string>('APP_URL') || '',
         USER_NAME: user_name.value(),
         VERIFICATION_URL: verificationUrl,
       });
@@ -145,7 +147,6 @@ export class ImplAuthPort
       const rawHtml = await this.getTemplate(templatePath);
 
       const htmlTemplate = this.compileTemplate(rawHtml, {
-        APP_URL: this.configService.get<string>('APP_URL') || '',
         USER_NAME: user_name.value(),
         CONFIRMATION_URL: confirmationUrl,
       });
@@ -482,51 +483,20 @@ export class ImplAuthPort
     const isMatch = await new JwtTokenHasher().compare(token, token_hash);
     return isMatch;
   }
-  private escapeHtml(value: string): string {
-    return value
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#x27;');
-  }
   private compileTemplate(
     html: string,
     variables: Record<string, string>,
   ): string {
-    const sanitize = (val: string | undefined) =>
-      val?.replace(/['"]/g, '').trim() || '';
-    const themeColors = {
-      COLOR_PRIMARY: sanitize(
-        this.configService.get<string>('EMAIL_COLOR_PRIMARY'),
-      ),
-      COLOR_SURFACE: sanitize(
-        this.configService.get<string>('EMAIL_COLOR_SURFACE'),
-      ),
-      COLOR_CARD: sanitize(
-        this.configService.get<string>('EMAIL_COLOR_BACKGROUND_CARD'),
-      ),
-      COLOR_TEXT: sanitize(
-        this.configService.get<string>('EMAIL_COLOR_PRIMARY'),
-      ),
-      COLOR_TEXT_MUTED: sanitize(
-        this.configService.get<string>('EMAIL_TEXT_MUTED'),
-      ),
-      COLOR_BORDER: sanitize(
-        this.configService.get<string>('EMAIL_COLOR_PRIMARY'),
-      ),
-    };
-
-    // Escape user-supplied values to prevent HTML injection in emails
-    const escapedVariables: Record<string, string> = {};
-    for (const [key, value] of Object.entries(variables)) {
-      escapedVariables[key] = this.escapeHtml(value ?? '');
-    }
-    const allVariables = { ...themeColors, ...escapedVariables };
-
-    return Object.entries(allVariables).reduce((acc, [key, value]) => {
-      const regex = new RegExp(`{{\\s*${key}\\s*}}`, 'g');
-      return acc.replaceAll(regex, value || '');
-    }, html);
+    const { escapedVars, rawHtmlVars } = getEmailTemplateContext(
+      this.configService,
+    );
+    return compileHtmlTemplate(
+      html,
+      {
+        ...escapedVars,
+        ...variables,
+      },
+      rawHtmlVars,
+    );
   }
 }

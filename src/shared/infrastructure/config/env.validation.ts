@@ -180,6 +180,14 @@ export class EnvironmentVariables {
   @IsString()
   EMAIL_SECRET?: string;
 
+  @IsOptional()
+  @IsString()
+  APP_NAME?: string;
+
+  @IsOptional()
+  @IsString()
+  BRAND_LOGO_URL?: string;
+
   @IsString()
   @IsNotEmpty()
   APP_URL!: string;
@@ -293,6 +301,10 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   CLOUDFLARE_TURNSTILE_SECRET_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  CLOUDFLARE_TURNSTILE_SITE_KEY?: string;
 
   // Bearer token required to scrape /metrics in production.
   @IsOptional()

@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { apiReference } from '@scalar/nestjs-api-reference';
@@ -9,6 +9,11 @@ import * as path from 'path';
 import { verify as jwtVerify } from 'jsonwebtoken';
 import { extractSafeCookie } from '@/shared/infrastructure/http/utils/cookie-parser.util';
 import { isDocsAccessTokenPayload } from '@/shared/infrastructure/http/middleware/docs-auth.middleware';
+import {
+  compileHtmlTemplate,
+  getBrandLogoOrigin,
+  getDocsLoginTemplateContext,
+} from '@/shared/infrastructure/theme/theme-tokens.loader';
 
 export function setupSwagger(
   app: INestApplication,
@@ -34,6 +39,19 @@ export function setupSwagger(
     )
     .build();
 
+  const turnstileEnabled =
+    configService.get<boolean>('TURNSTILE_ENABLED') === true;
+  const turnstileSiteKey = turnstileEnabled
+    ? (configService.get<string>('CLOUDFLARE_TURNSTILE_SITE_KEY')?.trim() ?? '')
+    : '';
+  if (turnstileEnabled && !turnstileSiteKey) {
+    Logger.warn(
+      'TURNSTILE_ENABLED=true sin CLOUDFLARE_TURNSTILE_SITE_KEY: el login de /api/docs/login no podrá emitir token Turnstile.',
+      'SwaggerSetup',
+    );
+  }
+  const brandLogoOrigin = getBrandLogoOrigin(configService);
+
   // Looser CSP only for docs routes — Swagger/Scalar inject inline scripts
   // and styles, and Scalar pulls assets from cdn.jsdelivr.net.
   const docsCsp = helmet({
@@ -44,14 +62,26 @@ export function setupSwagger(
           "'self'",
           "'unsafe-inline'",
           'https://cdn.jsdelivr.net',
+          ...(turnstileSiteKey ? ['https://challenges.cloudflare.com'] : []),
         ],
         'style-src': [
           "'self'",
           "'unsafe-inline'",
           'https://fonts.googleapis.com',
         ],
-        'img-src': ["'self'", 'data:', 'https://cdn.jsdelivr.net'],
+        'img-src': [
+          "'self'",
+          'data:',
+          'https://cdn.jsdelivr.net',
+          ...(brandLogoOrigin ? [brandLogoOrigin] : []),
+        ],
         'font-src': ["'self'", 'https://fonts.gstatic.com'],
+        ...(turnstileSiteKey
+          ? {
+              'frame-src': ["'self'", 'https://challenges.cloudflare.com'],
+              'connect-src': ["'self'", 'https://challenges.cloudflare.com'],
+            }
+          : {}),
       },
     },
     strictTransportSecurity: isDevelopment
@@ -76,20 +106,6 @@ export function setupSwagger(
 
   const jwtSecret = configService.get<string>('JWT_SECRET') ?? '';
 
-  const themeColors: Record<string, string> = {
-    COLOR_PRIMARY:
-      configService.get<string>('EMAIL_COLOR_PRIMARY') ?? '#059669',
-    COLOR_SURFACE:
-      configService.get<string>('EMAIL_COLOR_SURFACE') ?? '#e0e7ff',
-    COLOR_CARD:
-      configService.get<string>('EMAIL_COLOR_BACKGROUND_CARD') ?? '#eef2ff',
-    COLOR_TEXT: configService.get<string>('EMAIL_COLOR_PRIMARY') ?? '#059669',
-    COLOR_TEXT_MUTED:
-      configService.get<string>('EMAIL_TEXT_MUTED') ?? '#a5b4fc',
-    COLOR_BORDER:
-      configService.get<string>('EMAIL_COLOR_PRIMARY') ?? '#059669',
-  };
-
   const templatePath = path.join(
     __dirname,
     '..',
@@ -97,10 +113,16 @@ export function setupSwagger(
     'docs-login.html',
   );
 
-  const docsLoginHtml = Object.entries(themeColors).reduce(
-    (html, [key, val]) =>
-      html.replaceAll(new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`, 'g'), val),
+  const { escapedVars, rawHtmlVars } =
+    getDocsLoginTemplateContext(configService);
+
+  const docsLoginHtml = compileHtmlTemplate(
     fs.readFileSync(templatePath, 'utf-8'),
+    {
+      ...escapedVars,
+      TURNSTILE_SITE_KEY: turnstileSiteKey,
+    },
+    rawHtmlVars,
   );
 
   // ── Login page ──────────────────────────────────────────────────────────

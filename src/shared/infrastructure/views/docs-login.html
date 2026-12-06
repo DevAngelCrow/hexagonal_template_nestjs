@@ -3,109 +3,494 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>API Docs — Acceso</title>
+  <title>API Docs — {{APP_NAME}}</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
     body {
+      position: relative;
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      background-color: {{COLOR_SURFACE}};
-      font-family: system-ui, -apple-system, sans-serif;
+      padding: 1rem;
+      overflow-x: hidden;
+      background-color: {{BG_FROM}};
+      color: {{COLOR_TEXT}};
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
+
+    .bg-gradient {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: linear-gradient(135deg, {{BG_FROM}} 0%, {{BG_VIA}} 50%, {{BG_TO}} 100%);
+    }
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 100%, {{RADIAL_GLOW}}, transparent);
+      pointer-events: none;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     .card {
-      background-color: {{COLOR_CARD}};
-      border: 2px solid {{COLOR_BORDER}};
-      border-radius: 12px;
-      padding: 2.5rem;
+      position: relative;
+      z-index: 10;
       width: 100%;
-      max-width: 380px;
-      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      max-width: 440px;
+      background-color: {{CARD_BG}};
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid {{CARD_BORDER}};
+      border-radius: 14px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+      animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
-    .logo { font-size: 1.5rem; font-weight: 700; margin-bottom: .25rem; color: {{COLOR_TEXT}}; }
-    .sub  { font-size: .85rem; color: {{COLOR_TEXT_MUTED}}; margin-bottom: 2rem; }
-    label { display: block; font-size: .8rem; color: {{COLOR_TEXT_MUTED}}; margin-bottom: .35rem; }
-    input {
-      width: 100%; padding: .65rem .9rem;
-      background-color: {{COLOR_SURFACE}}; border: 1px solid {{COLOR_BORDER}};
-      border-radius: 8px; color: {{COLOR_TEXT}}; font-size: .95rem;
-      outline: none; transition: border-color .2s;
-      margin-bottom: 1.1rem;
+
+    .card-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 2rem 2rem 0.5rem;
+      gap: 0.75rem;
     }
-    input:focus { border-color: {{COLOR_PRIMARY}}; }
-    button {
-      width: 100%; padding: .7rem;
-      background-color: {{COLOR_PRIMARY}}; color: {{COLOR_CARD}};
-      border: none; border-radius: 8px;
-      font-size: 1rem; font-weight: 600;
-      cursor: pointer; transition: opacity .2s;
+
+    .brand-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.2);
     }
-    button:hover:not(:disabled) { opacity: .85; }
-    button:disabled { opacity: .5; cursor: not-allowed; }
-    .error {
-      margin-top: 1rem; padding: .65rem .9rem;
-      background: #450a0a; border: 1px solid #991b1b;
-      border-radius: 8px; font-size: .85rem; color: #fca5a5;
+
+    .brand-logo-img {
+      max-height: 56px;
+      width: auto;
+      display: block;
+    }
+
+    .title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+      color: {{COLOR_TEXT}};
+    }
+
+    .subtitle {
+      font-size: 0.875rem;
+      color: {{COLOR_TEXT_MUTED}};
+      margin-top: 0.25rem;
+    }
+
+    .card-content {
+      padding: 1rem 2rem 2rem;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .error-alert {
       display: none;
+      align-items: flex-start;
+      gap: 0.55rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 8px;
+      background-color: {{COLOR_DANGER_BG}};
+      border: 1px solid {{COLOR_DANGER_BORDER}};
+      color: {{COLOR_DANGER_TEXT}};
+      font-size: 0.875rem;
+      line-height: 1.4;
+    }
+    .error-alert.visible { display: flex; }
+    .error-alert svg { flex-shrink: 0; margin-top: 2px; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    label {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: {{COLOR_TEXT_MUTED}};
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 0.85rem;
+      color: {{COLOR_TEXT_MUTED}};
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      transition: color 0.15s ease;
+    }
+
+    .input-wrap:focus-within .input-icon {
+      color: {{COLOR_PRIMARY}};
+    }
+
+    input {
+      width: 100%;
+      padding: 0.7rem 0.9rem 0.7rem 2.5rem;
+      background-color: {{INPUT_BG}};
+      border: 1px solid {{INPUT_BORDER}};
+      border-radius: 8px;
+      color: {{INPUT_TEXT}};
+      font-size: 0.9375rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input.has-toggle {
+      padding-right: 2.6rem;
+    }
+
+    input::placeholder {
+      color: {{INPUT_PLACEHOLDER}};
+      opacity: 0.65;
+    }
+
+    input:focus {
+      border-color: {{COLOR_PRIMARY}};
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.22);
+    }
+
+    input:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .toggle-pass {
+      position: absolute;
+      right: 0.65rem;
+      background: transparent;
+      border: none;
+      color: {{COLOR_TEXT_MUTED}};
+      cursor: pointer;
+      padding: 0.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      transition: color 0.15s ease;
+    }
+    .toggle-pass:hover { color: {{COLOR_TEXT}}; }
+    .toggle-pass:focus-visible {
+      outline: 2px solid {{COLOR_PRIMARY}};
+      outline-offset: 2px;
+    }
+
+    .turnstile-wrap {
+      display: flex;
+      justify-content: center;
+      min-height: 65px;
+    }
+    .turnstile-wrap[hidden] {
+      display: none;
+    }
+
+    .submit-btn {
+      width: 100%;
+      margin-top: 0.25rem;
+      padding: 0.78rem 1rem;
+      background-color: {{COLOR_PRIMARY}};
+      color: {{COLOR_PRIMARY_CONTRAST}};
+      border: none;
+      border-radius: 8px;
+      font-size: 0.975rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.25);
+    }
+    .submit-btn:hover:not(:disabled) { background-color: {{COLOR_PRIMARY_HOVER}}; }
+    .submit-btn:active:not(:disabled) {
+      background-color: {{COLOR_PRIMARY_ACTIVE}};
+      transform: translateY(1px);
+    }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      animation: spin 0.8s linear infinite;
+    }
+
+    .footer-meta {
+      margin-top: 1.25rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: {{COLOR_TEXT_MUTED}};
     }
   </style>
 </head>
-<body>
-  <div class="card">
-    <div class="logo">📚 API Docs</div>
-    <div class="sub">Inicia sesión con tu cuenta del sistema</div>
-    <form id="form">
-      <label for="user">Usuario</label>
-      <input id="user" type="text" autocomplete="username" required />
-      <label for="pass">Contraseña</label>
-      <input id="pass" type="password" autocomplete="current-password" required />
-      <button type="submit" id="btn">Iniciar sesión</button>
-    </form>
-    <div class="error" id="err"></div>
-  </div>
+<body data-turnstile-site-key="{{TURNSTILE_SITE_KEY}}">
+  <div class="bg-gradient" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <main class="card">
+    <header class="card-header">
+      {{BRAND_BADGE_HTML}}
+      <div>
+        <h1 class="title">Documentación API</h1>
+        <p class="subtitle">{{APP_NAME}} · Ingresa tus credenciales para continuar</p>
+      </div>
+    </header>
+
+    <section class="card-content">
+      <form id="form" novalidate>
+        <div class="error-alert" id="err" role="alert" aria-live="assertive">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span id="err-text"></span>
+        </div>
+
+        <div class="field">
+          <label for="user">Usuario</label>
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+            </span>
+            <input
+              id="user"
+              type="text"
+              placeholder="Correo o nombre de usuario"
+              autocomplete="username"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="pass">Contraseña</label>
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+            </span>
+            <input
+              id="pass"
+              class="has-toggle"
+              type="password"
+              placeholder="Contraseña"
+              autocomplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              id="toggle-pass"
+              class="toggle-pass"
+              aria-label="Mostrar contraseña"
+              aria-pressed="false"
+            >
+              <svg id="eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg id="eye-closed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="turnstile-wrapper" class="turnstile-wrap" hidden>
+          <div id="turnstile-widget"></div>
+        </div>
+
+        <button type="submit" id="btn" class="submit-btn">
+          <svg id="btn-icon-login" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+            <polyline points="10 17 15 12 10 7"/>
+            <line x1="15" y1="12" x2="3" y2="12"/>
+          </svg>
+          <svg id="btn-icon-spinner" class="spinner" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="display: none;">
+            <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+          </svg>
+          <span id="btn-label">Iniciar sesión</span>
+        </button>
+      </form>
+
+      <p class="footer-meta">Acceso restringido a usuarios autorizados</p>
+    </section>
+  </main>
+
   <script>
     const form = document.getElementById('form');
-    const btn  = document.getElementById('btn');
-    const err  = document.getElementById('err');
+    const userInput = document.getElementById('user');
+    const passInput = document.getElementById('pass');
+    const togglePass = document.getElementById('toggle-pass');
+    const eyeOpen = document.getElementById('eye-open');
+    const eyeClosed = document.getElementById('eye-closed');
+    const btn = document.getElementById('btn');
+    const btnLabel = document.getElementById('btn-label');
+    const btnIconLogin = document.getElementById('btn-icon-login');
+    const btnIconSpinner = document.getElementById('btn-icon-spinner');
+    const err = document.getElementById('err');
+    const errText = document.getElementById('err-text');
+
+    const turnstileSiteKey = (document.body.dataset.turnstileSiteKey || '').trim();
+    const turnstileWrapper = document.getElementById('turnstile-wrapper');
+    let turnstileToken = '';
+    let turnstileWidgetId = null;
+
+    function showError(message) {
+      errText.textContent = message;
+      err.classList.add('visible');
+    }
+
+    function clearError() {
+      errText.textContent = '';
+      err.classList.remove('visible');
+    }
+
+    function setLoading(loading) {
+      btn.disabled = loading;
+      userInput.disabled = loading;
+      passInput.disabled = loading;
+      btnLabel.textContent = loading ? 'Iniciando sesión...' : 'Iniciar sesión';
+      btnIconLogin.style.display = loading ? 'none' : 'inline-block';
+      btnIconSpinner.style.display = loading ? 'inline-block' : 'none';
+    }
+
+    togglePass.addEventListener('click', () => {
+      const showing = passInput.type === 'text';
+      passInput.type = showing ? 'password' : 'text';
+      eyeOpen.style.display = showing ? 'inline-block' : 'none';
+      eyeClosed.style.display = showing ? 'none' : 'inline-block';
+      togglePass.setAttribute('aria-label', showing ? 'Mostrar contraseña' : 'Ocultar contraseña');
+      togglePass.setAttribute('aria-pressed', String(!showing));
+    });
+
+    if (turnstileSiteKey) {
+      turnstileWrapper.hidden = false;
+      window.onloadTurnstileCallback = () => {
+        if (!window.turnstile || turnstileWidgetId !== null) return;
+        turnstileWidgetId = window.turnstile.render('#turnstile-widget', {
+          sitekey: turnstileSiteKey,
+          theme: 'dark',
+          callback: (token) => {
+            turnstileToken = token;
+            clearError();
+          },
+          'expired-callback': () => {
+            turnstileToken = '';
+          },
+          'error-callback': () => {
+            turnstileToken = '';
+          },
+        });
+      };
+      const script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onloadTurnstileCallback&render=explicit';
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      btn.disabled = true;
-      btn.textContent = 'Verificando...';
-      err.style.display = 'none';
-      const user_name = document.getElementById('user').value.trim();
-      const password  = document.getElementById('pass').value;
+      clearError();
+
+      const user_name = userInput.value.trim();
+      const password = passInput.value;
+
+      if (user_name.length < 3) {
+        showError('El nombre de usuario debe tener al menos 3 caracteres.');
+        userInput.focus();
+        return;
+      }
+      if (password.length < 6) {
+        showError('La contraseña debe tener al menos 6 caracteres.');
+        passInput.focus();
+        return;
+      }
+      if (turnstileSiteKey && !turnstileToken) {
+        showError('Por favor, completa la verificación de seguridad.');
+        return;
+      }
+
+      setLoading(true);
       try {
+        const payload = { user_name, password };
+        if (turnstileSiteKey && turnstileToken) {
+          payload.turnstile_token = turnstileToken;
+        }
+
         const loginRes = await fetch('/api/v1/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_name, password }),
+          body: JSON.stringify(payload),
         });
+
         if (!loginRes.ok) {
           const data = await loginRes.json().catch(() => ({}));
           throw new Error(data?.message ?? 'Credenciales incorrectas');
         }
+
         const { data } = await loginRes.json();
         const accessToken = data?.token ?? data?.access_token;
+
         const docsRes = await fetch('/api/v1/auth/docs-access', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ access_token: accessToken }),
         });
+
         if (!docsRes.ok) {
           const data2 = await docsRes.json().catch(() => ({}));
           throw new Error(data2?.message ?? 'No posee permiso para acceder a la documentación');
         }
+
         const rawRedirect = new URLSearchParams(window.location.search).get('redirect') || '/api/docs';
         // SEC-02: prevent open redirect — only allow same-origin relative paths (must start with / but not //)
         const isRelative = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//');
         const redirect = isRelative ? rawRedirect : '/api/docs';
         window.location.href = redirect;
       } catch (ex) {
-        err.textContent = ex.message;
-        err.style.display = 'block';
-        btn.disabled = false;
-        btn.textContent = 'Iniciar sesión';
+        showError(ex?.message || 'Error al iniciar sesión');
+        if (turnstileSiteKey && window.turnstile && turnstileWidgetId !== null) {
+          turnstileToken = '';
+          window.turnstile.reset(turnstileWidgetId);
+        }
+        setLoading(false);
       }
     });
   </script>

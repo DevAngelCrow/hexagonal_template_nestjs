@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "syncedFrom": "vue-3-template/src/customTheme.ts & Login.vue",
+    "preset": "Aura (emerald + slate)"
+  },
+  "docsLogin": {
+    "bgFrom": "#020617",
+    "bgVia": "#0f172a",
+    "bgTo": "#022c22",
+    "radialGlow": "rgba(16, 185, 129, 0.15)",
+    "cardBg": "rgba(15, 23, 42, 0.80)",
+    "cardBorder": "rgba(51, 65, 85, 0.40)",
+    "inputBg": "#0f172a",
+    "inputBorder": "#334155",
+    "inputText": "#f8fafc",
+    "inputPlaceholder": "#94a3b8",
+    "textPrimary": "#ffffff",
+    "textMuted": "#94a3b8",
+    "primary": "#059669",
+    "primaryHover": "#047857",
+    "primaryActive": "#065f46",
+    "primaryContrast": "#ffffff",
+    "dangerBg": "rgba(239, 68, 68, 0.10)",
+    "dangerBorder": "rgba(239, 68, 68, 0.30)",
+    "dangerText": "#f87171"
+  },
+  "email": {
+    "surface": "#f8fafc",
+    "cardBg": "#ffffff",
+    "border": "#e2e8f0",
+    "text": "#0f172a",
+    "textSecondary": "#475569",
+    "textMuted": "#64748b",
+    "primary": "#059669",
+    "primaryHover": "#047857",
+    "primaryContrast": "#ffffff",
+    "primarySoftBg": "#ecfdf5",
+    "primarySoftBorder": "#a7f3d0"
+  }
+}

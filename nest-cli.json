@@ -9,6 +9,11 @@
         "include": "**/*.html",
         "outDir": "dist",
         "watchAssets": true
+      },
+      {
+        "include": "**/theme-tokens.json",
+        "outDir": "dist",
+        "watchAssets": true
       }
     ]
   }

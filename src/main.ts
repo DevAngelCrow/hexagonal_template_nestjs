@@ -26,7 +26,24 @@ async function bootstrap() {
 
   setupTrustProxy(app, configService);
   setupSecurity(app, configService);
-  app.use(express.json({ limit: '50kb' }));
+  const templatesJsonParser = express.json({ limit: '512kb' });
+  const defaultJsonParser = express.json({ limit: '50kb' });
+  app.use(
+    (
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction,
+    ) => {
+      if (
+        req.path === '/api/v1/templates' ||
+        req.path.startsWith('/api/v1/templates/')
+      ) {
+        templatesJsonParser(req, res, next);
+        return;
+      }
+      defaultJsonParser(req, res, next);
+    },
+  );
   app.use(express.urlencoded({ limit: '50kb', extended: true }));
   app.use(cookieParser());
 

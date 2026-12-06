@@ -32,6 +32,7 @@ import { CatalogsModule } from '@/modules/catalogs/catalogs.module';
 import { StorageModule } from '@/modules/storage/storage.module';
 import { AuditModule } from '@/modules/audit/audit.module';
 import { IamModule } from '@/modules/iam/iam.module';
+import { TemplatesModule } from '@/modules/templates/templates.module';
 import { AppController } from '@/app.controller';
 import { AppService } from '@/app.service';
 import { BullBoardAuthMiddleware } from '@/shared/infrastructure/http/middleware/bull-board-auth.middleware';
@@ -65,6 +66,7 @@ import { PermissionsGuard } from '@/modules/iam/infrastructure/guards/permission
     StorageModule,
     AuditModule,
     IamModule,
+    TemplatesModule,
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

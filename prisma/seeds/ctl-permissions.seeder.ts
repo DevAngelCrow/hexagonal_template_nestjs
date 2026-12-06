@@ -843,6 +843,89 @@ export const seedCtlPermissions = async (tx: PrismaClient) => {
         created_at: new Date(),
         active: true,
       },
+      // PERMISOS DE PLANTILLAS
+      {
+        name: 'listar-plantillas',
+        description: 'Permite listar las plantillas de correo y documentación',
+        id_category_permissions:
+          categories.find((c) => c.name === 'Plantillas')?.id ??
+          '00000000-0000-4000-8000-000000000021',
+        created_at: new Date(),
+        active: true,
+      },
+      {
+        name: 'ver-plantilla',
+        description: 'Permite ver el detalle y versiones de una plantilla',
+        id_category_permissions:
+          categories.find((c) => c.name === 'Plantillas')?.id ??
+          '00000000-0000-4000-8000-000000000021',
+        created_at: new Date(),
+        active: true,
+      },
+      {
+        name: 'crear-plantilla',
+        description: 'Permite crear nuevas plantillas personalizadas',
+        id_category_permissions:
+          categories.find((c) => c.name === 'Plantillas')?.id ??
+          '00000000-0000-4000-8000-000000000021',
+        created_at: new Date(),
+        active: true,
+      },
+      {
+        name: 'editar-plantilla',
+        description: 'Permite editar y guardar nuevas versiones de una plantilla',
+        id_category_permissions:
+          categories.find((c) => c.name === 'Plantillas')?.id ??
+          '00000000-0000-4000-8000-000000000021',
+        created_at: new Date(),
+        active: true,
+      },
+      {
+        name: 'restaurar-plantilla',
+        description:
+          'Permite restaurar una plantilla a su versión default o a una versión histórica',
+        id_category_permissions:
+          categories.find((c) => c.name === 'Plantillas')?.id ??
+          '00000000-0000-4000-8000-000000000021',
+        created_at: new Date(),
+        active: true,
+      },
+      {
+        name: 'eliminar-plantilla',
+        description: 'Permite activar o desactivar plantillas no-sistema',
+        id_category_permissions:
+          categories.find((c) => c.name === 'Plantillas')?.id ??
+          '00000000-0000-4000-8000-000000000021',
+        created_at: new Date(),
+        active: true,
+      },
+      {
+        name: 'probar-plantilla',
+        description: 'Permite enviar correos de prueba de una plantilla',
+        id_category_permissions:
+          categories.find((c) => c.name === 'Plantillas')?.id ??
+          '00000000-0000-4000-8000-000000000021',
+        created_at: new Date(),
+        active: true,
+      },
+      {
+        name: 'listar-categorias-plantillas',
+        description: 'Permite listar las categorías de plantillas',
+        id_category_permissions:
+          categories.find((c) => c.name === 'Plantillas')?.id ??
+          '00000000-0000-4000-8000-000000000021',
+        created_at: new Date(),
+        active: true,
+      },
+      {
+        name: 'gestionar-categorias-plantillas',
+        description: 'Permite crear y editar categorías de plantillas',
+        id_category_permissions:
+          categories.find((c) => c.name === 'Plantillas')?.id ??
+          '00000000-0000-4000-8000-000000000021',
+        created_at: new Date(),
+        active: true,
+      },
     ],
     skipDuplicates: true,
   });

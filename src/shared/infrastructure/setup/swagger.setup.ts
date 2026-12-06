@@ -9,11 +9,39 @@ import * as path from 'path';
 import { verify as jwtVerify } from 'jsonwebtoken';
 import { extractSafeCookie } from '@/shared/infrastructure/http/utils/cookie-parser.util';
 import { isDocsAccessTokenPayload } from '@/shared/infrastructure/http/middleware/docs-auth.middleware';
+import { TemplateResolverPort } from '@/shared/application/ports/template-resolver.port';
 import {
   compileHtmlTemplate,
   getBrandLogoOrigin,
   getDocsLoginTemplateContext,
 } from '@/shared/infrastructure/theme/theme-tokens.loader';
+
+async function resolveDocsLoginHtml(
+  app: INestApplication,
+  configService: ConfigService,
+  turnstileSiteKey: string,
+  defaultDocsLoginHtml: string,
+): Promise<string> {
+  try {
+    const templateResolver = app.get(TemplateResolverPort, { strict: false });
+    const resolved = await templateResolver.resolveByCode('DOCS_LOGIN');
+    if (!resolved.html || resolved.html.trim().length === 0) {
+      return defaultDocsLoginHtml;
+    }
+    const { escapedVars, rawHtmlVars } =
+      getDocsLoginTemplateContext(configService);
+    return compileHtmlTemplate(
+      resolved.html,
+      {
+        ...escapedVars,
+        TURNSTILE_SITE_KEY: turnstileSiteKey,
+      },
+      rawHtmlVars,
+    );
+  } catch {
+    return defaultDocsLoginHtml;
+  }
+}
 
 export function setupSwagger(
   app: INestApplication,
@@ -116,7 +144,7 @@ export function setupSwagger(
   const { escapedVars, rawHtmlVars } =
     getDocsLoginTemplateContext(configService);
 
-  const docsLoginHtml = compileHtmlTemplate(
+  const defaultDocsLoginHtml = compileHtmlTemplate(
     fs.readFileSync(templatePath, 'utf-8'),
     {
       ...escapedVars,
@@ -126,12 +154,20 @@ export function setupSwagger(
   );
 
   // ── Login page ──────────────────────────────────────────────────────────
-  app.use('/api/docs/login', (req: Request, res: Response) => {
+  app.use('/api/docs/login', (req: Request, res: Response): void => {
     if (req.method !== 'GET') {
-      return res.status(405).send('Method Not Allowed');
+      res.status(405).send('Method Not Allowed');
+      return;
     }
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.send(docsLoginHtml);
+    void resolveDocsLoginHtml(
+      app,
+      configService,
+      turnstileSiteKey,
+      defaultDocsLoginHtml,
+    ).then((html) => {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.send(html);
+    });
   });
 
   // ── Logout ───────────────────────────────────────────────────────────────

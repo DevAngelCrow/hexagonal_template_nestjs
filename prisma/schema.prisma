@@ -283,6 +283,7 @@ model mnt_user {
   mnt_storage_files             mnt_storage_files[]
   mnt_password_history          mnt_password_history[]
   mnt_email_verification_tokens mnt_email_verification_tokens[]
+  mnt_template_versions         mnt_template_versions[]
   mnt_people                    mnt_people                      @relation(fields: [id_people], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mnt_user_id_people_foreign")
   ctl_status                ctl_status                  @relation(fields: [id_status], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mnt_user_id_status_foreign")
   mnt_user_rol              mnt_user_rol[]
@@ -473,5 +474,64 @@ model ctl_document_prefix {
   deleted_at    DateTime? @db.Timestamp(0)
 
   @@index([active])
+}
+
+model ctl_category_templates {
+  id            String          @id @default(uuid()) @db.Uuid
+  code          String          @unique @db.VarChar(50)
+  name          String          @unique @db.VarChar(100)
+  description   String?         @db.VarChar(255)
+  editor_type   String          @db.VarChar(30)
+  active        Boolean         @default(true)
+  created_at    DateTime?       @default(now()) @db.Timestamp(0)
+  updated_at    DateTime?       @updatedAt @db.Timestamp(0)
+  deleted_at    DateTime?       @db.Timestamp(0)
+  mnt_templates mnt_templates[]
+
+  @@index([active])
+}
+
+model mnt_templates {
+  id                     String                  @id @default(uuid()) @db.Uuid
+  id_category            String                  @db.Uuid
+  code                   String                  @unique @db.VarChar(80)
+  name                   String                  @db.VarChar(150)
+  description            String?                 @db.VarChar(255)
+  subject                String?                 @db.VarChar(255)
+  html_content           String?                 @db.Text
+  design_json            Json?
+  required_variables     Json                    @default("[]")
+  optional_variables     Json                    @default("[]")
+  is_system              Boolean                 @default(false)
+  is_customized          Boolean                 @default(false)
+  current_version        Int                     @default(0)
+  active                 Boolean                 @default(true)
+  created_at             DateTime?               @default(now()) @db.Timestamp(0)
+  updated_at             DateTime?               @updatedAt @db.Timestamp(0)
+  deleted_at             DateTime?               @db.Timestamp(0)
+  ctl_category_templates ctl_category_templates  @relation(fields: [id_category], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mnt_templates_id_category_foreign")
+  mnt_template_versions  mnt_template_versions[]
+
+  @@index([id_category])
+  @@index([active])
+  @@index([is_system])
+}
+
+model mnt_template_versions {
+  id             String        @id @default(uuid()) @db.Uuid
+  id_template    String        @db.Uuid
+  version_number Int
+  subject        String?       @db.VarChar(255)
+  html_content   String        @db.Text
+  design_json    Json?
+  change_note    String?       @db.VarChar(255)
+  created_by     String?       @db.Uuid
+  created_at     DateTime      @default(now()) @db.Timestamp(0)
+  mnt_templates  mnt_templates @relation(fields: [id_template], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "mnt_template_versions_id_template_foreign")
+  mnt_user       mnt_user?     @relation(fields: [created_by], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "mnt_template_versions_created_by_foreign")
+
+  @@unique([id_template, version_number], map: "mnt_template_versions_template_version_unique")
+  @@index([id_template])
+  @@index([created_by])
 }
 

@@ -226,6 +226,16 @@ export const seedRolPermissions = async (tx: PrismaClient) => {
       'eliminar-prefijo-documento',
       'listar-prefijos-documentos',
       'ver-prefijo-documento',
+      // Administración - Plantillas
+      'listar-plantillas',
+      'ver-plantilla',
+      'crear-plantilla',
+      'editar-plantilla',
+      'restaurar-plantilla',
+      'eliminar-plantilla',
+      'probar-plantilla',
+      'listar-categorias-plantillas',
+      'gestionar-categorias-plantillas',
     ],
     supervisor: [
       // Seguridad - Rutas

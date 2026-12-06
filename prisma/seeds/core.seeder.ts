@@ -30,6 +30,8 @@ import { seedRolPermissions } from './rol-permissions.seeder.js';
 import { seedMntUserRol } from './mnt-user-rol.seeder.js';
 import { seedMntRoute } from './mnt-route.seeder.js';
 import { seedMntRoutePermissions } from './mnt-route-permissions.seeder.js';
+import { seedCtlCategoryTemplates } from './ctl-category-templates.seeder.js';
+import { seedMntTemplates } from './mnt-templates.seeder.js';
 
 let connectionString = '';
 if (process.env.NODE_ENV === 'production') {
@@ -43,6 +45,9 @@ const prisma = new PrismaClient({ adapter });
 
 /** Tables to truncate — in reverse dependency order (core tables only) */
 const CORE_TABLES = [
+  'mnt_template_versions',
+  'mnt_templates',
+  'ctl_category_templates',
   'mnt_route_permissions',
   'mnt_route',
   'mnt_user_rol',
@@ -104,6 +109,10 @@ const coreSeeder = async () => {
     await seedMntRoute(prisma);
     console.log('Seeding route permissions...');
     await seedMntRoutePermissions(prisma);
+    console.log('Seeding template categories...');
+    await seedCtlCategoryTemplates(prisma);
+    console.log('Seeding templates...');
+    await seedMntTemplates(prisma);
     console.log('Core seeder completed successfully.');
   } catch (error) {
     console.error('Error during core seeder execution:', error);

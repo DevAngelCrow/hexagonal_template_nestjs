@@ -14,6 +14,7 @@ import {
 import { RouteRequestDto } from '@/modules/iam/infrastructure/dtos/security/validators/route/route.dto';
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { RouteHttpDto } from '@/modules/iam/infrastructure/dtos/security/http/route-http-dto/route-http.dto';
 import { NotFoundException } from '@/shared/domain/exceptions/not-found.exception';
 import { Pagination } from '@/shared/domain/value-object/pagination';
@@ -67,37 +68,26 @@ export class RouteController {
   @Permissions('listar-rutas')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(RouteHttpDto, 'Routes retrieved successfully')
   async getAll(
     @Query() query: GetRoutesQueryDto,
-  ): Promise<SuccessResponseDto<HttpPaginatedResponseDto<RouteHttpDto>>> {
+  ): Promise<HttpPaginatedResponseDto<RouteHttpDto>> {
     const appQuery = new GetRoutesQuery(
       query,
       query.name,
       query.active,
       query.id_parent,
     );
-    const result = await this.queryBus.execute(appQuery);
+    const result = await this.queryBus.execute<
+      GetRoutesQuery,
+      Pagination<RouteHttpDto> | RouteHttpDto[]
+    >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((r: RouteHttpDto) =>
-      RouteHttpDto.fromDto({ ...r }),
-    );
-    const response = new HttpPaginatedResponseDto<RouteHttpDto>(
-      itemsHttp,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<HttpPaginatedResponseDto<RouteHttpDto>>(
-      response,
-      HttpStatus.OK,
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (r) => RouteHttpDto.fromDto({ ...r }),
       'Routes retrieved successfully',
+      query,
     );
   }
   @Permissions('ver-ruta')

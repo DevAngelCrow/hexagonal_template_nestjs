@@ -14,6 +14,7 @@ import {
 import { CategoryPermissionsRequestDto } from '@/modules/iam/infrastructure/dtos/security/validators/category-permissions/category-permissions.dto';
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { CategoryPermissionsHttpDto } from '@/modules/iam/infrastructure/dtos/security/http/category-permissions-http-dto/category-permissions-http.dto';
 import { NotFoundException } from '@/shared/domain/exceptions/not-found.exception';
 import { Pagination } from '@/shared/domain/value-object/pagination';
@@ -72,37 +73,29 @@ export class CategoryPermissionsController {
   @Permissions('listar-categorias-permisos')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(
+    CategoryPermissionsHttpDto,
+    'Category-permissions retrieved successfully',
+  )
   async getAll(
     @Query() query: GetCategoryPermissionsQueryDto,
-  ): Promise<
-    SuccessResponseDto<HttpPaginatedResponseDto<CategoryPermissionsHttpDto>>
-  > {
+  ): Promise<HttpPaginatedResponseDto<CategoryPermissionsHttpDto>> {
     const appQuery = new GetCategoryPermissionsQuery(
       query,
       query.name,
       query.active,
     );
-    const result = await this.queryBus.execute(appQuery);
+    const result = await this.queryBus.execute<
+      GetCategoryPermissionsQuery,
+      Pagination<CategoryPermissionsHttpDto> | CategoryPermissionsHttpDto[]
+    >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((c: CategoryPermissionsHttpDto) =>
-      CategoryPermissionsHttpDto.fromDto(c),
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (c) => CategoryPermissionsHttpDto.fromDto(c),
+      'Category-permissions retrieved successfully',
+      query,
     );
-    const response = new HttpPaginatedResponseDto<CategoryPermissionsHttpDto>(
-      itemsHttp,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<
-      HttpPaginatedResponseDto<CategoryPermissionsHttpDto>
-    >(response, HttpStatus.OK, 'Category-permissions retrieved successfully');
   }
   @Permissions('ver-categoria-permiso')
   @Get(':id')

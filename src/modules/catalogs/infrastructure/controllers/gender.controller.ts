@@ -1,7 +1,7 @@
-import { Controller, Get, HttpCode, HttpStatus, Query } from '@nestjs/common';
+import { Controller, Get, HttpCode, Query } from '@nestjs/common';
 
-import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { Pagination } from '@/shared/domain/value-object/pagination';
 import { GetGendersQueryDto } from '@/modules/catalogs/infrastructure/dtos/query/get-genders-query.dto';
 
@@ -19,35 +19,24 @@ export class GenderController {
   @Permissions('listar-generos', 'ver-mi-perfil')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(GenderHttpDto, 'Genders retrieved successfully')
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'per_page', required: false, type: Number })
   @ApiQuery({ name: 'filter', required: false, type: String })
   async getAll(
     @Query() query: GetGendersQueryDto,
-  ): Promise<SuccessResponseDto<HttpPaginatedResponseDto<GenderHttpDto>>> {
+  ): Promise<HttpPaginatedResponseDto<GenderHttpDto>> {
     const appQuery = new GetGendersQuery(query, query.filter);
-    const result = await this.queryBus.execute(appQuery);
+    const result = await this.queryBus.execute<
+      GetGendersQuery,
+      Pagination<GenderDto> | GenderDto[]
+    >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const gendersHttpDto = items.map((gender: GenderDto) =>
-      GenderHttpDto.fromDto({ ...gender }),
-    );
-    const response = new HttpPaginatedResponseDto<GenderHttpDto>(
-      gendersHttpDto,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<HttpPaginatedResponseDto<GenderHttpDto>>(
-      response,
-      HttpStatus.OK,
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (gender) => GenderHttpDto.fromDto({ ...gender }),
       'Genders retrieved successfully',
+      query,
     );
   }
 }

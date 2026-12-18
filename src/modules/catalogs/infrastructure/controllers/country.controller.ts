@@ -15,6 +15,7 @@ import { CreateCountryDto } from '@/modules/catalogs/infrastructure/dtos/validat
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { UpdateCountryDto } from '@/modules/catalogs/infrastructure/dtos/validators/country/update-country.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { CountryHttpDto } from '@/modules/catalogs/infrastructure/dtos/http/country-http-dto/country-http.dto';
 import { NotFoundException } from '@/shared/domain/exceptions/not-found.exception';
 import { Pagination } from '@/shared/domain/value-object/pagination';
@@ -77,40 +78,29 @@ export class CountryController {
   @Permissions('listar-paises', 'ver-mi-perfil')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(CountryHttpDto, 'Countries retrieved successfully')
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'per_page', required: false, type: Number })
   @ApiQuery({ name: 'filter_name', required: false, type: String })
   @ApiQuery({ name: 'status', required: false, type: Boolean })
   async getAll(
     @Query() query: GetCountriesQueryDto,
-  ): Promise<SuccessResponseDto<HttpPaginatedResponseDto<CountryHttpDto>>> {
+  ): Promise<HttpPaginatedResponseDto<CountryHttpDto>> {
     const appQuery = new GetCountriesQuery(
       query,
       query.filter_name,
       query.status,
     );
-    const result = await this.queryBus.execute(appQuery);
+    const result = await this.queryBus.execute<
+      GetCountriesQuery,
+      Pagination<CountryDto> | CountryDto[]
+    >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const countriesHttpDto = items.map((c: CountryHttpDto) =>
-      CountryHttpDto.fromDto(c),
-    );
-    const response = new HttpPaginatedResponseDto<CountryHttpDto>(
-      countriesHttpDto,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<HttpPaginatedResponseDto<CountryHttpDto>>(
-      response,
-      HttpStatus.OK,
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (c) => CountryHttpDto.fromDto(c),
       'Countries retrieved successfully',
+      query,
     );
   }
 

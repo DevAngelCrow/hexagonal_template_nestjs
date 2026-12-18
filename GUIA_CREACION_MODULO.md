@@ -467,6 +467,7 @@ import { Permissions } from '@/shared/infrastructure/decorators/permissions.deco
 import { Transactional } from '@/shared/infrastructure/decorators/transactional.decorator';
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { Pagination } from '@/shared/domain/value-object/pagination';
 
 import { CreateProductDto } from '../dtos/create-product.dto';
@@ -521,29 +522,27 @@ export class ProductController {
   @Permissions('listar-productos')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(ProductHttpDto, 'Products retrieved successfully')
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'per_page', required: false, type: Number })
   @ApiQuery({ name: 'filter_name', required: false, type: String })
   @ApiQuery({ name: 'status', required: false, type: Boolean })
   async getAll(
     @Query() query: GetProductsQueryDto,
-  ): Promise<SuccessResponseDto<HttpPaginatedResponseDto<ProductHttpDto>>> {
+  ): Promise<HttpPaginatedResponseDto<ProductHttpDto>> {
     const appQuery = new GetProductsQuery(query, query.filter_name, query.status);
-    const result = await this.queryBus.execute(appQuery);
+    const result = await this.queryBus.execute<
+      GetProductsQuery,
+      Pagination<ProductDto> | ProductDto[]
+    >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : result;
-    const totalItems = result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages = result instanceof Pagination ? result.getTotalPages() : 1;
-
-    // Transformamos la respuesta de aplicación a DTO de Infraestructura
-    const productsHttpDto = items.map((p: ProductDto) => ProductHttpDto.fromDto(p));
-    
-    const response = new HttpPaginatedResponseDto<ProductHttpDto>(
-      productsHttpDto, totalItems, totalPages, query.page, query.per_page
-    );
-
-    return new SuccessResponseDto<HttpPaginatedResponseDto<ProductHttpDto>>(
-      response, HttpStatus.OK, 'Products retrieved successfully'
+    // Construye el sobre REST { statusCode, data: T[], meta, message, timestamp }
+    // y activa X-Total-Count + Link RFC 8288 en PaginationHeadersInterceptor
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (p) => ProductHttpDto.fromDto(p),
+      'Products retrieved successfully',
+      query,
     );
   }
 

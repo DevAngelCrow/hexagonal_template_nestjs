@@ -16,6 +16,7 @@ import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { Permissions } from '@/shared/infrastructure/decorators/permissions.decorator';
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { NotFoundException } from '@/shared/domain/exceptions/not-found.exception';
 import { Pagination } from '@/shared/domain/value-object/pagination';
 import { GetGeographicDivisionTypesQueryDto } from '@/modules/catalogs/infrastructure/dtos/query/get-geographic-division-types-query.dto';
@@ -75,6 +76,10 @@ export class GeographicDivisionTypeController {
   @Permissions('listar-tipos-division-geografica')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(
+    GeographicDivisionTypeHttpDto,
+    'Geographic division types retrieved successfully',
+  )
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'per_page', required: false, type: Number })
   @ApiQuery({ name: 'filter', required: false, type: String })
@@ -82,40 +87,23 @@ export class GeographicDivisionTypeController {
   @ApiQuery({ name: 'id_country', required: false, type: String })
   async getAll(
     @Query() query: GetGeographicDivisionTypesQueryDto,
-  ): Promise<
-    SuccessResponseDto<HttpPaginatedResponseDto<GeographicDivisionTypeHttpDto>>
-  > {
+  ): Promise<HttpPaginatedResponseDto<GeographicDivisionTypeHttpDto>> {
     const appQuery = new GetGeographicDivisionTypesQuery(
       query,
       query.filter,
       query.active,
       query.id_country,
     );
-    const result = await this.queryBus.execute(appQuery);
+    const result = await this.queryBus.execute<
+      GetGeographicDivisionTypesQuery,
+      Pagination<GeographicDivisionTypeDto> | GeographicDivisionTypeDto[]
+    >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((item: GeographicDivisionTypeDto) =>
-      GeographicDivisionTypeHttpDto.fromDto({ ...item }),
-    );
-    const response =
-      new HttpPaginatedResponseDto<GeographicDivisionTypeHttpDto>(
-        itemsHttp,
-        totalItems,
-        totalPages,
-        query.page,
-        query.per_page,
-      );
-    return new SuccessResponseDto<
-      HttpPaginatedResponseDto<GeographicDivisionTypeHttpDto>
-    >(
-      response,
-      HttpStatus.OK,
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (item) => GeographicDivisionTypeHttpDto.fromDto({ ...item }),
       'Geographic division types retrieved successfully',
+      query,
     );
   }
 

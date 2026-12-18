@@ -11,7 +11,7 @@ export class Pagination<T> {
     private readonly per_page: PerPage,
     private readonly total_items: TotalItems,
     private readonly total_pages: TotalPages = new TotalPages(
-      Math.ceil(this.total_items.value() / this.per_page.value()),
+      Math.ceil(total_items.value() / per_page.value()),
     ),
   ) { }
   getEntityList(): T[] {
@@ -29,5 +29,13 @@ export class Pagination<T> {
   }
   getTotalPages(): number {
     return this.total_pages.value();
+  }
+
+  hasNextPage(): boolean {
+    return this.page.value() < this.total_pages.value();
+  }
+
+  hasPreviousPage(): boolean {
+    return this.total_pages.value() > 0 && this.page.value() > 1;
   }
 }

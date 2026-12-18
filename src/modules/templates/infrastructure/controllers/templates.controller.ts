@@ -26,6 +26,7 @@ import { Pagination } from '@/shared/domain/value-object/pagination';
 import { Permissions } from '@/shared/infrastructure/decorators/permissions.decorator';
 import { Transactional } from '@/shared/infrastructure/decorators/transactional.decorator';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { extractRequestAuthUser } from '@/shared/infrastructure/http/utils/request-user.util';
 import { TemplateVersionDto } from '../../application/dtos/template-version.dto';
@@ -61,6 +62,7 @@ export class TemplatesController {
   @Get()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Listar plantillas con paginación y filtros' })
+  @ApiPaginatedResponse(TemplateHttpDto, 'Plantillas obtenidas exitosamente')
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'per_page', required: false, type: Number })
   @ApiQuery({ name: 'filter_name', required: false, type: String })
@@ -69,7 +71,7 @@ export class TemplatesController {
   @ApiQuery({ name: 'status', required: false, type: Boolean })
   async getAll(
     @Query() query: GetTemplatesQueryDto,
-  ): Promise<SuccessResponseDto<HttpPaginatedResponseDto<TemplateHttpDto>>> {
+  ): Promise<HttpPaginatedResponseDto<TemplateHttpDto>> {
     const result = await this.queryBus.execute<
       GetTemplatesQuery,
       Pagination<TemplateDto> | TemplateDto[]
@@ -83,30 +85,11 @@ export class TemplatesController {
       ),
     );
 
-    const items =
-      result instanceof Pagination
-        ? result.getEntityList()
-        : Array.isArray(result)
-          ? result
-          : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const httpItems = items.map((item) => TemplateHttpDto.fromDto(item));
-    const response = new HttpPaginatedResponseDto<TemplateHttpDto>(
-      httpItems,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-
-    return new SuccessResponseDto<HttpPaginatedResponseDto<TemplateHttpDto>>(
-      response,
-      HttpStatus.OK,
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (item) => TemplateHttpDto.fromDto(item),
       'Plantillas obtenidas exitosamente',
+      query,
     );
   }
 
@@ -222,15 +205,17 @@ export class TemplatesController {
   @Get(':id/versions')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Listar historial de versiones de una plantilla' })
+  @ApiPaginatedResponse(
+    TemplateVersionHttpDto,
+    'Versiones de plantilla obtenidas exitosamente',
+  )
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'per_page', required: false, type: Number })
   async getVersions(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: GetTemplateVersionsQueryDto,
-  ): Promise<
-    SuccessResponseDto<HttpPaginatedResponseDto<TemplateVersionHttpDto>>
-  > {
+  ): Promise<HttpPaginatedResponseDto<TemplateVersionHttpDto>> {
     const result = await this.queryBus.execute<
       GetTemplateVersionsQuery,
       Pagination<TemplateVersionDto> | TemplateVersionDto[]
@@ -241,29 +226,12 @@ export class TemplatesController {
       }),
     );
 
-    const items =
-      result instanceof Pagination
-        ? result.getEntityList()
-        : Array.isArray(result)
-          ? result
-          : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const httpItems = items.map((item) => TemplateVersionHttpDto.fromDto(item));
-    const response = new HttpPaginatedResponseDto<TemplateVersionHttpDto>(
-      httpItems,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (item) => TemplateVersionHttpDto.fromDto(item),
+      'Versiones de plantilla obtenidas exitosamente',
+      query,
     );
-
-    return new SuccessResponseDto<
-      HttpPaginatedResponseDto<TemplateVersionHttpDto>
-    >(response, HttpStatus.OK, 'Versiones de plantilla obtenidas exitosamente');
   }
 
   @Permissions('restaurar-plantilla')

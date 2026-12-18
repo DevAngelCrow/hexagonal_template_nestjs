@@ -100,6 +100,8 @@ export function setupSecurity(
       'X-Request-ID',
       'X-Idempotent-Replayed',
       'Content-Disposition',
+      'X-Total-Count',
+      'Link',
     ],
     credentials: true,
   });

@@ -2,8 +2,8 @@ import { Controller, Get, HttpCode, HttpStatus, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { QueryBus } from '@nestjs/cqrs';
 import { Permissions } from '@/shared/infrastructure/decorators/permissions.decorator';
-import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { Pagination } from '@/shared/domain/value-object/pagination';
 import { GetAuditLogsQuery } from '@/modules/audit/application/queries/get-audit-logs/get-audit-logs.query';
 import { AuditLogDto } from '@/modules/audit/application/dtos/audit-log.dto';
@@ -21,13 +21,16 @@ export class AuditController {
   @ApiOperation({
     summary: 'List audit logs with optional filters and pagination',
   })
-  @ApiResponse({ status: 200, description: 'Paginated audit log list' })
+  @ApiPaginatedResponse(AuditLogHttpDto, 'Paginated audit log list')
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   async getLogs(
     @Query() params: AuditLogsQueryDto,
-  ): Promise<SuccessResponseDto<HttpPaginatedResponseDto<AuditLogHttpDto>>> {
-    const result: Pagination<AuditLogDto> = await this.queryBus.execute(
+  ): Promise<HttpPaginatedResponseDto<AuditLogHttpDto>> {
+    const result = await this.queryBus.execute<
+      GetAuditLogsQuery,
+      Pagination<AuditLogDto>
+    >(
       new GetAuditLogsQuery(
         params,
         params.action,
@@ -39,21 +42,11 @@ export class AuditController {
       ),
     );
 
-    const items = result
-      .getEntityList()
-      .map((item) => AuditLogHttpDto.fromDto(item));
-    const response = new HttpPaginatedResponseDto<AuditLogHttpDto>(
-      items,
-      result.getTotalItems(),
-      result.getTotalPages(),
-      params.page,
-      params.per_page,
-    );
-
-    return new SuccessResponseDto(
-      response,
-      HttpStatus.OK,
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (item) => AuditLogHttpDto.fromDto(item),
       'Audit logs retrieved successfully',
+      params,
     );
   }
 }

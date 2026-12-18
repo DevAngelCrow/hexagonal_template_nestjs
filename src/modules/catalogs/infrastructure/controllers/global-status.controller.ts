@@ -14,6 +14,7 @@ import {
 
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { NotFoundException } from '@/shared/domain/exceptions/not-found.exception';
 import { Pagination } from '@/shared/domain/value-object/pagination';
 import { GetGlobalStatusesQueryDto } from '@/modules/catalogs/infrastructure/dtos/query/get-global-statuses-query.dto';
@@ -72,14 +73,16 @@ export class GlobalStatusController {
   @Permissions('listar-estados-globales', 'listar-catalogos')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(
+    GlobalStatusHttpDto,
+    'GlobalStatuses retrieved successfully',
+  )
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'per_page', required: false, type: Number })
   @ApiQuery({ name: 'filter', required: false, type: String })
   async getAll(
     @Query() query: GetGlobalStatusesQueryDto,
-  ): Promise<
-    SuccessResponseDto<HttpPaginatedResponseDto<GlobalStatusHttpDto>>
-  > {
+  ): Promise<HttpPaginatedResponseDto<GlobalStatusHttpDto>> {
     const appQuery = new GetGlobalStatusesQuery(
       query,
       query.filter_name,
@@ -87,27 +90,17 @@ export class GlobalStatusController {
       query.id_category,
       query.code_category,
     );
-    const result = await this.queryBus.execute(appQuery);
+    const result = await this.queryBus.execute<
+      GetGlobalStatusesQuery,
+      Pagination<GlobalStatusHttpDto> | GlobalStatusHttpDto[]
+    >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((g: GlobalStatusHttpDto) =>
-      GlobalStatusHttpDto.fromDto(g),
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (g) => GlobalStatusHttpDto.fromDto(g),
+      'GlobalStatuses retrieved successfully',
+      query,
     );
-    const response = new HttpPaginatedResponseDto<GlobalStatusHttpDto>(
-      itemsHttp,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<
-      HttpPaginatedResponseDto<GlobalStatusHttpDto>
-    >(response, HttpStatus.OK, 'GlobalStatuses retrieved successfully');
   }
   @Permissions('ver-estado-global')
   @Get(':id')

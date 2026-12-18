@@ -19,6 +19,7 @@ import { extractRequestAuthUser } from '@/shared/infrastructure/http/utils/reque
 import { DocumentDto } from '@/modules/iam/infrastructure/dtos/profile/validators/document/document.dto';
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 
 import { DocumentHttpDto } from '@/modules/iam/infrastructure/dtos/profile/http/document-http-dto/document-http.dto';
 import { NotFoundException } from '@/shared/domain/exceptions/not-found.exception';
@@ -106,10 +107,11 @@ export class DocumentController {
   @Permissions('listar-documentos')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(DocumentHttpDto, 'Documents retrieved successfully')
   async getAll(
     @Query() query: GetDocumentsQueryDto,
     @Req() req: Request,
-  ): Promise<SuccessResponseDto<HttpPaginatedResponseDto<DocumentHttpDto>>> {
+  ): Promise<HttpPaginatedResponseDto<DocumentHttpDto>> {
     const scopedIdPeople = this.resolveReadPersonScope(req);
     const appQuery = new GetDocumentsQuery(query, query.filter, scopedIdPeople);
     const result = await this.queryBus.execute<
@@ -117,24 +119,11 @@ export class DocumentController {
       Pagination<Document>
     >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((d) => DocumentHttpDto.fromEntity(d));
-    const response = new HttpPaginatedResponseDto<DocumentHttpDto>(
-      itemsHttp,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<HttpPaginatedResponseDto<DocumentHttpDto>>(
-      response,
-      HttpStatus.OK,
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (d) => DocumentHttpDto.fromEntity(d),
       'Documents retrieved successfully',
+      query,
     );
   }
   @Permissions('ver-documento')

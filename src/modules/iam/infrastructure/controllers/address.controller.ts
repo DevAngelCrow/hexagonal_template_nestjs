@@ -19,6 +19,7 @@ import { extractRequestAuthUser } from '@/shared/infrastructure/http/utils/reque
 import { AddressDto } from '@/modules/iam/infrastructure/dtos/profile/validators/address/addres.dto';
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { AddressHttpDto } from '@/modules/iam/infrastructure/dtos/profile/http/address-http-dto/address-http.dto';
 import { NotFoundException } from '@/shared/domain/exceptions/not-found.exception';
 import { Pagination } from '@/shared/domain/value-object/pagination';
@@ -107,10 +108,11 @@ export class AddressController {
   @Permissions('listar-direcciones')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(AddressHttpDto, 'Addresses retrieved successfully')
   async getAll(
     @Query() query: GetAddressesQueryDto,
     @Req() req: Request,
-  ): Promise<SuccessResponseDto<HttpPaginatedResponseDto<AddressHttpDto>>> {
+  ): Promise<HttpPaginatedResponseDto<AddressHttpDto>> {
     const scopedIdPeople = this.resolveReadPersonScope(req);
     const queryAddress = new GetAddressesQuery(
       query,
@@ -122,24 +124,11 @@ export class AddressController {
       Pagination<Address>
     >(queryAddress);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((a) => AddressHttpDto.fromEntity(a));
-    const response = new HttpPaginatedResponseDto<AddressHttpDto>(
-      itemsHttp,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<HttpPaginatedResponseDto<AddressHttpDto>>(
-      response,
-      HttpStatus.OK,
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (a) => AddressHttpDto.fromEntity(a),
       'Addresses retrieved successfully',
+      query,
     );
   }
   @Permissions('ver-dirección')

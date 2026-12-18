@@ -10,6 +10,8 @@ import { StateMachineModule } from '@/shared/infrastructure/state-machine/state-
 import { LoggerModule } from 'nestjs-pino';
 import { IdempotencyMiddleware } from '@/shared/infrastructure/http/middleware/idempotency.middleware';
 import { TransactionInterceptor } from '@/shared/infrastructure/interceptors/transaction.interceptor';
+import { BigIntTransformInterceptor } from '@/shared/infrastructure/interceptors/bigint-transform.interceptor';
+import { PaginationHeadersInterceptor } from '@/shared/infrastructure/interceptors/pagination-headers.interceptor';
 import { validate } from '@/shared/infrastructure/config/env.validation';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -139,6 +141,17 @@ import { PermissionsGuard } from '@/modules/iam/infrastructure/guards/permission
     {
       provide: APP_INTERCEPTOR,
       useClass: AuditableInterceptor,
+    },
+    // BigIntTransformInterceptor must wrap PaginationHeadersInterceptor (registered
+    // before it) so PaginationHeadersInterceptor inspects DTO instances before
+    // BigIntTransformInterceptor clones them into plain objects.
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: BigIntTransformInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: PaginationHeadersInterceptor,
     },
     {
       provide: APP_GUARD,

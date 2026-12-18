@@ -15,6 +15,7 @@ import { CreateProviderStorageDto } from '@/modules/storage/infrastructure/dtos/
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { UpdateProviderStorageDto } from '@/modules/storage/infrastructure/dtos/validators/provider-storage/update-provider-storage.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { ProviderStorageHttpDto } from '@/modules/storage/infrastructure/dtos/http/provider-storage-http-dto/provider-storage-http.dto';
 import { Pagination } from '@/shared/domain/value-object/pagination';
 import { GetProviderStoragesQueryDto } from '@/modules/storage/infrastructure/dtos/query/get-provider-storages-query.dto';
@@ -84,34 +85,25 @@ export class ProviderStorageController {
   @Permissions('listar-proveedores-almacenamiento')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(
+    ProviderStorageHttpDto,
+    'ProviderStorages retrieved successfully',
+  )
   async getAll(
     @Query() query: GetProviderStoragesQueryDto,
-  ): Promise<
-    SuccessResponseDto<HttpPaginatedResponseDto<ProviderStorageHttpDto>>
-  > {
+  ): Promise<HttpPaginatedResponseDto<ProviderStorageHttpDto>> {
     const appQuery = new GetProviderStoragesQuery(query, query.filter);
     const result = await this.queryBus.execute<
       GetProviderStoragesQuery,
       Pagination<ProviderStorage>
     >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((p) => ProviderStorageHttpDto.fromEntity(p));
-    const response = new HttpPaginatedResponseDto<ProviderStorageHttpDto>(
-      itemsHttp,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (p) => ProviderStorageHttpDto.fromEntity(p),
+      'ProviderStorages retrieved successfully',
+      query,
     );
-    return new SuccessResponseDto<
-      HttpPaginatedResponseDto<ProviderStorageHttpDto>
-    >(response, HttpStatus.OK, 'ProviderStorages retrieved successfully');
   }
   @Permissions('ver-proveedor-almacenamiento')
   @Get(':id')

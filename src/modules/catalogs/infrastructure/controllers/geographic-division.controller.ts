@@ -24,6 +24,10 @@ import { Public } from '@/shared/infrastructure/decorators/public-route.decorato
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
 import { HttpCursorPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-cursor-paginated-response.dto';
+import {
+  ApiCursorPaginatedResponse,
+  ApiPaginatedResponse,
+} from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { NotFoundException } from '@/shared/domain/exceptions/not-found.exception';
 import { Pagination } from '@/shared/domain/value-object/pagination';
 import {
@@ -103,6 +107,10 @@ export class GeographicDivisionController {
   @Permissions('listar-divisiones-geograficas')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(
+    GeographicDivisionHttpDto,
+    'Geographic divisions retrieved successfully',
+  )
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'per_page', required: false, type: Number })
   @ApiQuery({ name: 'filter', required: false, type: String })
@@ -113,9 +121,7 @@ export class GeographicDivisionController {
   @ApiQuery({ name: 'level', required: false, type: Number })
   async getAll(
     @Query() query: GetGeographicDivisionsQueryDto,
-  ): Promise<
-    SuccessResponseDto<HttpPaginatedResponseDto<GeographicDivisionHttpDto>>
-  > {
+  ): Promise<HttpPaginatedResponseDto<GeographicDivisionHttpDto>> {
     const appQuery = new GetGeographicDivisionsQuery(
       query,
       query.filter,
@@ -125,27 +131,17 @@ export class GeographicDivisionController {
       query.id_type,
       query.level,
     );
-    const result = await this.queryBus.execute(appQuery);
+    const result = await this.queryBus.execute<
+      GetGeographicDivisionsQuery,
+      Pagination<GeographicDivisionDto> | GeographicDivisionDto[]
+    >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((item: GeographicDivisionDto) =>
-      GeographicDivisionHttpDto.fromDto({ ...item }),
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (item) => GeographicDivisionHttpDto.fromDto({ ...item }),
+      'Geographic divisions retrieved successfully',
+      query,
     );
-    const response = new HttpPaginatedResponseDto<GeographicDivisionHttpDto>(
-      itemsHttp,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<
-      HttpPaginatedResponseDto<GeographicDivisionHttpDto>
-    >(response, HttpStatus.OK, 'Geographic divisions retrieved successfully');
   }
 
   @Public()
@@ -188,6 +184,10 @@ export class GeographicDivisionController {
   @Permissions('listar-divisiones-geograficas')
   @Get('cursor')
   @HttpCode(200)
+  @ApiCursorPaginatedResponse(
+    GeographicDivisionHttpDto,
+    'Geographic divisions retrieved successfully',
+  )
   @ApiQuery({ name: 'cursor', required: false, type: String })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'filter', required: false, type: String })
@@ -197,11 +197,7 @@ export class GeographicDivisionController {
   @ApiQuery({ name: 'id_type', required: false, type: String })
   async getAllWithCursor(
     @Query() query: GetGeographicDivisionsCursorQueryDto,
-  ): Promise<
-    SuccessResponseDto<
-      HttpCursorPaginatedResponseDto<GeographicDivisionHttpDto>
-    >
-  > {
+  ): Promise<HttpCursorPaginatedResponseDto<GeographicDivisionHttpDto>> {
     const result: {
       data: GeographicDivisionDto[];
       next_cursor: string | null;
@@ -220,14 +216,12 @@ export class GeographicDivisionController {
     const itemsHttp = result.data.map((item: GeographicDivisionDto) =>
       GeographicDivisionHttpDto.fromDto({ ...item }),
     );
-    const response =
-      new HttpCursorPaginatedResponseDto<GeographicDivisionHttpDto>(
-        itemsHttp,
-        result.next_cursor,
-      );
-    return new SuccessResponseDto<
-      HttpCursorPaginatedResponseDto<GeographicDivisionHttpDto>
-    >(response, HttpStatus.OK, 'Geographic divisions retrieved successfully');
+    return HttpCursorPaginatedResponseDto.fromCursorResult(
+      itemsHttp,
+      result.next_cursor,
+      query.limit,
+      'Geographic divisions retrieved successfully',
+    );
   }
 
   @Permissions('ver-division-geografica')

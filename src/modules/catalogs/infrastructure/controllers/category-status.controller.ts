@@ -15,6 +15,7 @@ import { CreateCategoryStatusDto } from '@/modules/catalogs/infrastructure/dtos/
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { UpdateCategoryStatusDto } from '@/modules/catalogs/infrastructure/dtos/validators/category-status/update-category-status.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { CategoryStatusHttpDto } from '@/modules/catalogs/infrastructure/dtos/http/category-status-http-dto/category-status-http.dto';
 import { NotFoundException } from '@/shared/domain/exceptions/not-found.exception';
 import { Pagination } from '@/shared/domain/value-object/pagination';
@@ -75,41 +76,33 @@ export class CategoryStatusController {
   @Permissions('listar-categorias-estados')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(
+    CategoryStatusHttpDto,
+    'Categories Status retrieved successfully',
+  )
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'per_page', required: false, type: Number })
   @ApiQuery({ name: 'filter', required: false, type: String })
   @ApiQuery({ name: 'active', required: false, type: Boolean })
   async getAll(
     @Query() query: GetCategoryStatusesQueryDto,
-  ): Promise<
-    SuccessResponseDto<HttpPaginatedResponseDto<CategoryStatusHttpDto>>
-  > {
+  ): Promise<HttpPaginatedResponseDto<CategoryStatusHttpDto>> {
     const appQuery = new GetCategoriesStatusQuery(
       query,
       query.filter_name,
       query.status,
     );
-    const result = await this.queryBus.execute(appQuery);
+    const result = await this.queryBus.execute<
+      GetCategoriesStatusQuery,
+      Pagination<CategoryStatusDto> | CategoryStatusDto[]
+    >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((c: CategoryStatusDto) =>
-      CategoryStatusHttpDto.fromDto({ ...c }),
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (c) => CategoryStatusHttpDto.fromDto({ ...c }),
+      'Categories Status retrieved successfully',
+      query,
     );
-    const response = new HttpPaginatedResponseDto<CategoryStatusHttpDto>(
-      itemsHttp,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<
-      HttpPaginatedResponseDto<CategoryStatusHttpDto>
-    >(response, HttpStatus.OK, 'Categories Status retrieved successfully');
   }
   @Permissions('ver-categoria-estado')
   @Get(':id')

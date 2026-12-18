@@ -14,6 +14,7 @@ import {
 import { RolRequestDto } from '@/modules/iam/infrastructure/dtos/security/validators/rol/rol.dto';
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { RolHttpDto } from '@/modules/iam/infrastructure/dtos/security/http/rol-http-dto/rol-http.dto';
 import { NotFoundException } from '@/shared/domain/exceptions/not-found.exception';
 import { Pagination } from '@/shared/domain/value-object/pagination';
@@ -91,33 +92,23 @@ export class RolController {
   @Get()
   @HttpCode(200)
   @ApiOperation({ summary: 'List roles with pagination' })
-  @ApiResponse({ status: 200, description: 'Paginated role list' })
+  @ApiPaginatedResponse(RolHttpDto, 'Paginated role list')
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   async getAll(
     @Query() query: GetRolesQueryDto,
-  ): Promise<SuccessResponseDto<HttpPaginatedResponseDto<RolHttpDto>>> {
+  ): Promise<HttpPaginatedResponseDto<RolHttpDto>> {
     const appQuery = new GetRolesQuery(query, query.name, query.id_status);
-    const result = await this.queryBus.execute(appQuery);
+    const result = await this.queryBus.execute<
+      GetRolesQuery,
+      Pagination<RolHttpDto> | RolHttpDto[]
+    >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((r: RolHttpDto) => RolHttpDto.fromDto(r));
-    const response = new HttpPaginatedResponseDto<RolHttpDto>(
-      itemsHttp,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<HttpPaginatedResponseDto<RolHttpDto>>(
-      response,
-      HttpStatus.OK,
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (r) => RolHttpDto.fromDto(r),
       'Rols retrieved successfully',
+      query,
     );
   }
   @Permissions('ver-rol')

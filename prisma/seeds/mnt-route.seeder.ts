@@ -402,6 +402,19 @@ export const seedMntRoute = async (tx: PrismaClient) => {
         required_auth: true,
         title: 'Archivos Almacenados',
       },
+      {
+        id: '00000000-0000-4000-8000-000000000026',
+        name: 'templates',
+        description: 'Administración de plantillas de correo y documentación',
+        icon: 'pi pi-file-edit',
+        uri: '/admin/templates',
+        active: true,
+        show: true,
+        order: 9,
+        id_parent: '00000000-0000-4000-8000-000000000009',
+        required_auth: true,
+        title: 'Plantillas',
+      },
     ],
   });
 };

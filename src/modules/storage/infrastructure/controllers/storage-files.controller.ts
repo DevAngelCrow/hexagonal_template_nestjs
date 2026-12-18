@@ -12,6 +12,7 @@ import {
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
@@ -55,36 +56,25 @@ export class StorageFilesController {
   @ApiOperation({
     summary: 'Listar archivos almacenados con paginación y filtro opcional por proveedor',
   })
+  @ApiPaginatedResponse(
+    StorageFilesHttpDto,
+    'Storage files retrieved successfully',
+  )
   async getAll(
     @Query() query: GetStorageFilesQueryDto,
-  ): Promise<
-    SuccessResponseDto<HttpPaginatedResponseDto<StorageFilesHttpDto>>
-  > {
+  ): Promise<HttpPaginatedResponseDto<StorageFilesHttpDto>> {
     const appQuery = new GetStorageFilesQuery(query, query.id_provider);
-    const result: Pagination<StorageFileListDto> | StorageFileListDto[] =
-      await this.queryBus.execute(appQuery);
+    const result = await this.queryBus.execute<
+      GetStorageFilesQuery,
+      Pagination<StorageFileListDto> | StorageFileListDto[]
+    >(appQuery);
 
-    const items =
-      result instanceof Pagination ? result.getEntityList() : result;
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((f: StorageFileListDto) =>
-      StorageFilesHttpDto.fromDto(f),
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (f) => StorageFilesHttpDto.fromDto(f),
+      'Storage files retrieved successfully',
+      query,
     );
-
-    const response = new HttpPaginatedResponseDto<StorageFilesHttpDto>(
-      itemsHttp,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<
-      HttpPaginatedResponseDto<StorageFilesHttpDto>
-    >(response, HttpStatus.OK, 'Storage files retrieved successfully');
   }
 
   @Permissions('subir-multimedia-almacenamiento')

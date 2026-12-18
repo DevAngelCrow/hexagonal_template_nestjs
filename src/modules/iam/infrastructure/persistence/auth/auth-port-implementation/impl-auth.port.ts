@@ -22,8 +22,7 @@ import { NotFoundException } from '@/shared/domain/exceptions/not-found.exceptio
 import { ConfigService } from '@nestjs/config';
 import { StringValue } from 'ms';
 import { Resend } from 'resend';
-import * as fsPromises from 'node:fs/promises';
-import * as path from 'node:path';
+import { TemplateResolverPort } from '@/shared/application/ports/template-resolver.port';
 import {
   compileHtmlTemplate,
   getEmailTemplateContext,
@@ -34,7 +33,6 @@ export class ImplAuthPort
   implements AuthReadPort, CreateOrUpdateRefreshTokenPort, EmailSenderPort
 {
   private readonly resend: Resend;
-  private readonly templateCache = new Map<string, string>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -42,27 +40,10 @@ export class ImplAuthPort
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
+    private readonly templateResolver: TemplateResolverPort,
   ) {
     this.resend = new Resend(configService.get<string>('EMAIL_API_KEY'));
   }
-
-  private async getTemplate(templatePath: string): Promise<string> {
-    const cached = this.templateCache.get(templatePath);
-    if (cached) {
-      return cached;
-    }
-    const content = await fsPromises.readFile(templatePath, 'utf-8');
-    this.templateCache.set(templatePath, content);
-    return content;
-  }
-
-  private static readonly VIEWS_DIR = path.join(
-    __dirname,
-    '..',
-    '..',
-    '..',
-    'views',
-  );
 
   private getPrismaClient() {
     return this.prisma.client;
@@ -74,21 +55,14 @@ export class ImplAuthPort
   ): Promise<void> {
     try {
       const verificationUrl = `${this.configService.get<string>('CLIENT_URL')}${this.configService.get<string>('CLIENT_FORGOTTEN_PASSWORD')}?id=${verificationToken.id}&token=${verificationToken.token}`;
-      const templatePath = path.join(
-        ImplAuthPort.VIEWS_DIR,
-        'email-forgot-password.html',
-      );
-      const rawHtml = await this.getTemplate(templatePath);
-      // Reemplazar las variables del template
-      const htmlTemplate = this.compileTemplate(rawHtml, {
-        RESET_PASSWORD_URL: verificationUrl,
-        USER_NAME: user_name.value(),
-      });
-      await this.resend.emails.send({
-        from: this.configService.get<string>('EMAIL_FROM')!,
+      await this.sendTemplatedEmail({
+        templateCode: 'FORGOT_PASSWORD',
         to: email.value(),
-        subject: `Restablecer contraseña`,
-        html: htmlTemplate,
+        defaultSubject: 'Restablecer contraseña',
+        variables: {
+          RESET_PASSWORD_URL: verificationUrl,
+          USER_NAME: user_name.value(),
+        },
       });
     } catch (error: unknown) {
       throw new Error(
@@ -103,24 +77,14 @@ export class ImplAuthPort
   ): Promise<void> {
     try {
       const verificationUrl = `${this.configService.get<string>('CLIENT_URL')}${this.configService.get<string>('CLIENT_VERIFY_EMAIL_ROUTE')}?url=${this.configService.get<string>('API_URL')}/auth/verify-email&id=${verificationToken.id}&token=${verificationToken.token}`;
-
-      // Leer el template HTML
-      const templatePath = path.join(
-        ImplAuthPort.VIEWS_DIR,
-        'verify-email.html',
-      );
-      const rawHtml = await this.getTemplate(templatePath);
-
-      // Reemplazar las variables del template
-      const htmlTemplate = this.compileTemplate(rawHtml, {
-        USER_NAME: user_name.value(),
-        VERIFICATION_URL: verificationUrl,
-      });
-      await this.resend.emails.send({
-        from: this.configService.get<string>('EMAIL_FROM')!,
+      await this.sendTemplatedEmail({
+        templateCode: 'VERIFY_EMAIL',
         to: email.value(),
-        subject: `Verifica tu cuenta`,
-        html: htmlTemplate,
+        defaultSubject: 'Verifica tu cuenta',
+        variables: {
+          USER_NAME: user_name.value(),
+          VERIFICATION_URL: verificationUrl,
+        },
       });
     } catch (error: unknown) {
       throw new Error(
@@ -139,22 +103,14 @@ export class ImplAuthPort
         this.configService.get<string>('CLIENT_CHANGE_EMAIL_ROUTE') ||
         '/change-email-confirm';
       const confirmationUrl = `${this.configService.get<string>('CLIENT_URL')}${clientRoute}?url=${this.configService.get<string>('API_URL')}/auth/change-email/confirm&id=${verificationToken.id}&token=${verificationToken.token}`;
-
-      const templatePath = path.join(
-        ImplAuthPort.VIEWS_DIR,
-        'email-change-confirmation.html',
-      );
-      const rawHtml = await this.getTemplate(templatePath);
-
-      const htmlTemplate = this.compileTemplate(rawHtml, {
-        USER_NAME: user_name.value(),
-        CONFIRMATION_URL: confirmationUrl,
-      });
-      await this.resend.emails.send({
-        from: this.configService.get<string>('EMAIL_FROM')!,
+      await this.sendTemplatedEmail({
+        templateCode: 'EMAIL_CHANGE_CONFIRMATION',
         to: email.value(),
-        subject: `Confirma tu cambio de correo electrónico`,
-        html: htmlTemplate,
+        defaultSubject: 'Confirma tu cambio de correo electrónico',
+        variables: {
+          USER_NAME: user_name.value(),
+          CONFIRMATION_URL: confirmationUrl,
+        },
       });
     } catch (error: unknown) {
       throw new Error(
@@ -483,6 +439,50 @@ export class ImplAuthPort
     const isMatch = await new JwtTokenHasher().compare(token, token_hash);
     return isMatch;
   }
+  private async sendTemplatedEmail(params: {
+    templateCode: string;
+    to: string;
+    defaultSubject: string;
+    variables: Record<string, string>;
+  }): Promise<void> {
+    const resolved = await this.templateResolver.resolveByCode(
+      params.templateCode,
+    );
+    const htmlTemplate = this.compileTemplate(resolved.html, params.variables);
+    const subject = this.compileSubject(
+      resolved.subject,
+      params.defaultSubject,
+      params.variables,
+    );
+    await this.resend.emails.send({
+      from: this.configService.get<string>('EMAIL_FROM')!,
+      to: params.to,
+      subject,
+      html: htmlTemplate,
+    });
+  }
+
+  private compileSubject(
+    rawSubject: string | null,
+    defaultSubject: string,
+    variables: Record<string, string>,
+  ): string {
+    const baseSubject =
+      typeof rawSubject === 'string' && rawSubject.trim().length > 0
+        ? rawSubject.trim()
+        : defaultSubject;
+    const { escapedVars } = getEmailTemplateContext(this.configService);
+    const merged: Record<string, string> = {
+      ...escapedVars,
+      ...variables,
+    };
+    const interpolated = Object.entries(merged).reduce((acc, [key, value]) => {
+      const regex = new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`, 'g');
+      return acc.replaceAll(regex, value ?? '');
+    }, baseSubject);
+    return interpolated.replaceAll(/[\r\n]+/g, ' ').trim() || defaultSubject;
+  }
+
   private compileTemplate(
     html: string,
     variables: Record<string, string>,

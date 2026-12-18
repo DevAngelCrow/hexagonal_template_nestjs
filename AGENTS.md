@@ -72,8 +72,10 @@
 ### 3.3. Capa de Infraestructura (`src/**/infrastructure/`)
 - **Controladores (`infrastructure/controllers/`)**:
   - Endpoints HTTP protegidos obligatoriamente con `@Permissions('slug-permiso')` y `@ApiBearerAuth('JWT-auth')`.
-  - Documentados con `@ApiTags`, `@ApiParam`, `@ApiQuery`.
-  - Respuestas estandarizadas en `SuccessResponseDto` o `HttpPaginatedResponseDto`.
+  - Documentados con `@ApiTags`, `@ApiParam`, `@ApiQuery` y `@ApiPaginatedResponse(*HttpDto)` / `@ApiCursorPaginatedResponse(*HttpDto)` (`@/shared/infrastructure/http/decorators/api-paginated-response.decorator`).
+  - Respuestas estandarizadas en `SuccessResponseDto` (recurso único o listados sin paginar) o `HttpPaginatedResponseDto` / `HttpCursorPaginatedResponseDto` (sobre REST paginado `{ statusCode, data: T[], meta, message, timestamp }`, sin anidamiento `data.data`).
+  - Usar `HttpPaginatedResponseDto.fromPagination(...)` (`meta`: `current_page`, `per_page`, `total_items`, `total_pages` = `0` si vacío, `has_next_page`, `has_previous_page`) o `HttpCursorPaginatedResponseDto.fromCursorResult(...)` (`meta`: `next_cursor`, `limit`, `has_next_page`).
+  - `PaginationHeadersInterceptor` (registrado globalmente vía `APP_INTERCEPTOR`) emite automáticamente `X-Total-Count` y `Link` RFC 8288 preservando query params de filtro, expuestos en CORS por `security.setup.ts`.
 - **DTOs Segregados**:
   - *Validadores*: `Create*Dto`, `Update*Dto` con `class-validator` y `@nestjs/swagger`.
   - *HTTP Salientes*: `*HttpDto` sin validadores, con método estático de fábrica `fromDto()`.

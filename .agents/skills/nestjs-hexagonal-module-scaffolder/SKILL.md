@@ -67,7 +67,8 @@ src/modules/<nombre-modulo>/
    - Toda operación Prisma debe envolverse en `try/catch` lanzando `DatabaseException('Mensaje', 'operacion')`.
 6. **Controladores y Seguridad**:
    - Cada endpoint debe estar protegido con `@Permissions('slug-permiso')` y `@ApiBearerAuth('JWT-auth')`.
-   - Respuestas envueltas en `SuccessResponseDto` o `HttpPaginatedResponseDto`.
+   - Respuestas de recurso único o listados sin paginar envueltas en `SuccessResponseDto`.
+   - Respuestas paginadas con sobre REST plano `{ statusCode, data: T[], meta, message, timestamp }` mediante `HttpPaginatedResponseDto.fromPagination(...)` (offset) o `HttpCursorPaginatedResponseDto.fromCursorResult(...)` (cursor), decoradas con `@ApiPaginatedResponse(*HttpDto)` / `@ApiCursorPaginatedResponse(*HttpDto)` (el interceptor global `PaginationHeadersInterceptor` añade `X-Total-Count` y `Link` RFC 8288).
 
 ---
 
@@ -405,10 +406,17 @@ export class ImplProductRepository implements ProductRepository, ProductQueriesR
 import { Controller, Post, Get, Body, Query, HttpCode, HttpStatus } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { Permissions } from '@/modules/iam/infrastructure/decorators/permissions.decorator';
-import { SuccessResponseDto } from '@/shared/infrastructure/dtos/success-response.dto';
+import { Pagination } from '@/shared/domain/value-object/pagination';
+import { Permissions } from '@/shared/infrastructure/decorators/permissions.decorator';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
+import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
+import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
 import { CreateProductDto } from '../dtos/validators/create-product.dto';
+import { GetProductsQueryDto } from '../dtos/query/get-products-query.dto';
+import { ProductHttpDto } from '../dtos/http/product-http.dto';
 import { CreateProductCommand } from '../../application/product/commands/create-product/create-product.command';
+import { GetProductsQuery } from '../../application/product/queries/get-products/get-products.query';
+import { ProductDto } from '../../application/dtos/product.dto';
 
 @ApiTags('Products')
 @Controller('products')
@@ -426,6 +434,26 @@ export class ProductController {
     const appDto = CreateProductDto.toApplicationDto(dto);
     await this.commandBus.execute(new CreateProductCommand(appDto));
     return new SuccessResponseDto(null, HttpStatus.CREATED, 'Product created successfully');
+  }
+
+  @Permissions('listar-productos')
+  @Get()
+  @HttpCode(200)
+  @ApiPaginatedResponse(ProductHttpDto, 'Products retrieved successfully')
+  async getAll(
+    @Query() query: GetProductsQueryDto,
+  ): Promise<HttpPaginatedResponseDto<ProductHttpDto>> {
+    const result = await this.queryBus.execute<
+      GetProductsQuery,
+      Pagination<ProductDto> | ProductDto[]
+    >(new GetProductsQuery(query, query.filter_name, query.status));
+
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (p) => ProductHttpDto.fromDto(p),
+      'Products retrieved successfully',
+      query,
+    );
   }
 }
 ```

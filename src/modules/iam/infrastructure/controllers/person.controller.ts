@@ -17,6 +17,7 @@ import { PersonHttpDto } from '@/modules/iam/infrastructure/dtos/profile/http/pe
 import { PersonDto } from '@/modules/iam/infrastructure/dtos/profile/validators/person/person.dto';
 import { NotFoundException } from '@/shared/domain/exceptions/not-found.exception';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { Pagination } from '@/shared/domain/value-object/pagination';
 import { GetPeopleQueryDto } from '@/modules/iam/infrastructure/dtos/profile/query/get-people-query.dto';
 import { Person } from '@/modules/iam/domain/aggregates/person.aggregate';
@@ -150,31 +151,21 @@ export class PersonController {
   @Permissions('listar-personas')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(PersonHttpDto, 'People retrieved successfully')
   async getAll(
     @Query() query: GetPeopleQueryDto,
-  ): Promise<SuccessResponseDto<HttpPaginatedResponseDto<PersonHttpDto>>> {
+  ): Promise<HttpPaginatedResponseDto<PersonHttpDto>> {
     const appQuery = new GetPeopleQuery(query, query.filter);
     const result = await this.queryBus.execute<
       GetPeopleQuery,
       Pagination<Person>
     >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((person) => PersonHttpDto.fromEntity(person));
-    const response = new HttpPaginatedResponseDto<PersonHttpDto>(
-      itemsHttp,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<HttpPaginatedResponseDto<PersonHttpDto>>(
-      response,
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (person) => PersonHttpDto.fromEntity(person),
+      'People retrieved successfully',
+      query,
     );
   }
   @Permissions('ver-mi-perfil')

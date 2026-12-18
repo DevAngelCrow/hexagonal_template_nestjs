@@ -87,6 +87,9 @@ export const seedMntRoutePermissions = async (tx: PrismaClient) => {
     'Destino de almacenamiento': {
       'storage-files': ['listar-archivos-almacenamiento'],
     },
+    Plantillas: {
+      templates: ['listar-plantillas'],
+    },
   };
   for (const [categoryName, routes] of Object.entries(permissionsMap)) {
     const category = await tx.ctl_category_permissions.findFirst({

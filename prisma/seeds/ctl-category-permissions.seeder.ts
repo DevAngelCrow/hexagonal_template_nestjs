@@ -223,6 +223,14 @@ export const seedCtlCategoryPermissions = async (tx: PrismaClient) => {
         active: true,
         created_at: new Date(),
       },
+      {
+        id: "00000000-0000-4000-8000-000000000021",
+        name: 'Plantillas',
+        description:
+          'Para la administración, personalización y versionado de plantillas HTML y de correo',
+        active: true,
+        created_at: new Date(),
+      },
     ],
     skipDuplicates: true,
   });

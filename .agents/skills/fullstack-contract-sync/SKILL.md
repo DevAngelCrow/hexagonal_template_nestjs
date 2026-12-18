@@ -48,7 +48,9 @@ Crear en `vue-3-template/src/modules/<modulo>/interfaces/`:
 
 Crear en `vue-3-template/src/modules/<modulo>/services/<entidad>.services.ts`:
 - Importar `httpClient` desde `@/core/utils/httpClient`.
-- Retornar `Promise<ApiResponseGeneric<Item[]>>` para listados paginados.
+- Retornar `Promise<ApiResponseGeneric<Item>>` para listados paginados por página (`{ statusCode, data: Item[], meta: Pagination, message, timestamp }`, con `meta`: `current_page`, `per_page`, `total_items`, `total_pages` = `0` si está vacío, `has_next_page`, `has_previous_page`; además de cabeceras HTTP `X-Total-Count` y `Link` RFC 8288).
+- Retornar `Promise<ApiCursorResponseGeneric<Item>>` para listados paginados por cursor (`{ statusCode, data: Item[], meta: CursorPaginationMeta, message, timestamp }`, con `meta`: `next_cursor`, `limit`, `has_next_page`).
+- Retornar `Promise<SuccessResponse<Item[]>>` (sin `meta`) para listados planos sin paginación o `/public`.
 - Retornar `Promise<ApiPostResponse<Item>>` o `Promise<ApiPostResponse<null>>` para mutaciones.
 
 ### Paso 4: Generar las Query Keys y Composable

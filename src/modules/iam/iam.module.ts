@@ -12,6 +12,7 @@ import { QUEUE_NAMES } from '@/shared/infrastructure/queues/queues.constants';
 import { AuditModule } from '@/modules/audit/audit.module';
 import { StorageModule } from '@/modules/storage/storage.module';
 import { CatalogsModule } from '@/modules/catalogs/catalogs.module';
+import { TemplatesModule } from '@/modules/templates/templates.module';
 import { EventDispatcherModule } from '@/shared/infrastructure/event-dispatcher/event-dispatcher.module';
 
 // Controllers
@@ -54,6 +55,7 @@ import {
     AuditModule,
     StorageModule,
     CatalogsModule,
+    TemplatesModule,
     EventDispatcherModule,
     PassportModule,
     JwtModule.registerAsync({

@@ -10,6 +10,8 @@ import { StateMachineModule } from '@/shared/infrastructure/state-machine/state-
 import { LoggerModule } from 'nestjs-pino';
 import { IdempotencyMiddleware } from '@/shared/infrastructure/http/middleware/idempotency.middleware';
 import { TransactionInterceptor } from '@/shared/infrastructure/interceptors/transaction.interceptor';
+import { BigIntTransformInterceptor } from '@/shared/infrastructure/interceptors/bigint-transform.interceptor';
+import { PaginationHeadersInterceptor } from '@/shared/infrastructure/interceptors/pagination-headers.interceptor';
 import { validate } from '@/shared/infrastructure/config/env.validation';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -32,6 +34,7 @@ import { CatalogsModule } from '@/modules/catalogs/catalogs.module';
 import { StorageModule } from '@/modules/storage/storage.module';
 import { AuditModule } from '@/modules/audit/audit.module';
 import { IamModule } from '@/modules/iam/iam.module';
+import { TemplatesModule } from '@/modules/templates/templates.module';
 import { AppController } from '@/app.controller';
 import { AppService } from '@/app.service';
 import { BullBoardAuthMiddleware } from '@/shared/infrastructure/http/middleware/bull-board-auth.middleware';
@@ -65,6 +68,7 @@ import { PermissionsGuard } from '@/modules/iam/infrastructure/guards/permission
     StorageModule,
     AuditModule,
     IamModule,
+    TemplatesModule,
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -137,6 +141,17 @@ import { PermissionsGuard } from '@/modules/iam/infrastructure/guards/permission
     {
       provide: APP_INTERCEPTOR,
       useClass: AuditableInterceptor,
+    },
+    // BigIntTransformInterceptor must wrap PaginationHeadersInterceptor (registered
+    // before it) so PaginationHeadersInterceptor inspects DTO instances before
+    // BigIntTransformInterceptor clones them into plain objects.
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: BigIntTransformInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: PaginationHeadersInterceptor,
     },
     {
       provide: APP_GUARD,

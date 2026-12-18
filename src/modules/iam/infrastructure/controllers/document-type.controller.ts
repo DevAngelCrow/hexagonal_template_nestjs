@@ -14,6 +14,7 @@ import {
 import { DocumentTypeDto } from '@/modules/iam/infrastructure/dtos/profile/validators/document-type/document-type.dto';
 import { SuccessResponseDto } from '@/shared/infrastructure/http/dtos/http-success-response.dto';
 import { HttpPaginatedResponseDto } from '@/shared/infrastructure/http/dtos/http-paginated-response.dto';
+import { ApiPaginatedResponse } from '@/shared/infrastructure/http/decorators/api-paginated-response.decorator';
 import { DocumentTypeHttpDto } from '@/modules/iam/infrastructure/dtos/profile/http/document-type-http-dto/document-type-http.dto';
 import { NotFoundException } from '@/shared/domain/exceptions/not-found.exception';
 import { Pagination } from '@/shared/domain/value-object/pagination';
@@ -71,40 +72,32 @@ export class DocumentTypeController {
   @Permissions('listar-tipos-documentos', 'ver-mi-perfil')
   @Get()
   @HttpCode(200)
+  @ApiPaginatedResponse(
+    DocumentTypeHttpDto,
+    'DocumentTypes retrieved successfully',
+  )
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'per_page', required: false, type: Number })
   @ApiQuery({ name: 'filter', required: false, type: String })
   async getAll(
     @Query() query: GetDocumentTypesQueryDto,
-  ): Promise<
-    SuccessResponseDto<HttpPaginatedResponseDto<DocumentTypeHttpDto>>
-  > {
+  ): Promise<HttpPaginatedResponseDto<DocumentTypeHttpDto>> {
     const appQuery = new GetDocumentTypesQuery(
       query,
       query.filter_name,
       query.status,
     );
-    const result = await this.queryBus.execute(appQuery);
+    const result = await this.queryBus.execute<
+      GetDocumentTypesQuery,
+      Pagination<DocumentTypeHttpDto> | DocumentTypeHttpDto[]
+    >(appQuery);
 
-    const items = result instanceof Pagination ? result.getEntityList() : [];
-    const totalItems =
-      result instanceof Pagination ? result.getTotalItems() : items.length;
-    const totalPages =
-      result instanceof Pagination ? result.getTotalPages() : 1;
-
-    const itemsHttp = items.map((d: DocumentTypeHttpDto) =>
-      DocumentTypeHttpDto.fromDto(d),
+    return HttpPaginatedResponseDto.fromPagination(
+      result,
+      (d) => DocumentTypeHttpDto.fromDto(d),
+      'DocumentTypes retrieved successfully',
+      query,
     );
-    const response = new HttpPaginatedResponseDto<DocumentTypeHttpDto>(
-      itemsHttp,
-      totalItems,
-      totalPages,
-      query.page,
-      query.per_page,
-    );
-    return new SuccessResponseDto<
-      HttpPaginatedResponseDto<DocumentTypeHttpDto>
-    >(response, HttpStatus.OK, 'DocumentTypes retrieved successfully');
   }
   @Permissions('ver-tipo-documento')
   @Get(':id')

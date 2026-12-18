@@ -18,6 +18,8 @@ import { seedMntUserRol } from './mnt-user-rol.seeder.js';
 import { seedMntRoute } from './mnt-route.seeder.js';
 import { seedMntRoutePermissions } from './mnt-route-permissions.seeder.js';
 import { seedMntAddress } from './mnt-address.seeder.js';
+import { seedCtlCategoryTemplates } from './ctl-category-templates.seeder.js';
+import { seedMntTemplates } from './mnt-templates.seeder.js';
 import { PrismaClient } from '../../generated/prisma/client.js';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -40,6 +42,9 @@ const mainSeeder = async () => {
     // Truncate all tables in reverse order of dependencies
     console.log('Truncating all tables...');
     const tables = [
+      'mnt_template_versions',
+      'mnt_templates',
+      'ctl_category_templates',
       'mnt_address',
       'mnt_route_permissions',
       'mnt_route',
@@ -119,6 +124,10 @@ const mainSeeder = async () => {
     await seedMntRoutePermissions(prisma);
     console.log('Seeding addresses...');
     await seedMntAddress(prisma);
+    console.log('Seeding template categories...');
+    await seedCtlCategoryTemplates(prisma);
+    console.log('Seeding templates...');
+    await seedMntTemplates(prisma);
     console.log('Main seeder completed successfully.');
   } catch (error) {
     console.error('Error during main seeder execution:', error);
